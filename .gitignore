@@ -3,6 +3,13 @@
 rapid_docs/
 rapid_chroma_db/
 rapid_chroma_db_segmented/
+rapid_chroma_db*/
+rapid_graph*/
+eval_outputs*/
+closed_loop_outputs*/
+io_segmented_closed_loop_example.txt
+evaluate_*.py
+rescore_*.py
 *.zip
 *.tar.gz
 *.rspak
@@ -10,3 +17,5 @@ rapid_chroma_db_segmented/
 __pycache__/
 **/__pycache__/
 *.pyc
+
+AUTODL_SETUP.md

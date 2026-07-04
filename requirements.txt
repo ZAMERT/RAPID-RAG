@@ -1,0 +1,7 @@
+sentence-transformers
+chromadb
+beautifulsoup4
+lxml
+python-dotenv
+openai
+rank-bm25
