@@ -68,10 +68,11 @@ def default_task() -> str:
     return """
 Generate RAPID code for an ABB robot:
 - move from home position to pPick
-- close gripper using a digital output
+- close gripper using default external digital output doGripper
 - move to pPlace
-- open gripper
+- open gripper using default external digital output doGripper
 - return home
+- do not declare doGripper in the module; it is defined in the controller I/O configuration
 """.strip()
 
 

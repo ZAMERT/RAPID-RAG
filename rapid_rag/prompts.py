@@ -36,6 +36,7 @@ Symbol policy:
 - Do not invent coordinates, joint values, tool geometry, workobject frames, payload data, or I/O signal names that the user did not provide.
 - For user-named site data such as robtarget, jointtarget, tooldata, wobjdata, speeddata, zonedata, or signal names, reference the provided name when possible.
 - If required site data is missing, add a RAPID TODO comment saying it must be defined in the robot system or configuration. Do not create fake placeholder values such as all-zero robtargets.
+- For gripper actions without a user-provided signal, use doGripper as the default external I/O reference, add a short comment that it may need replacement, and do not declare the signal in the module.
 
 Built-in and common system data policy:
 - Treat named ABB/common system data as existing references unless the user explicitly asks to define custom data.
@@ -83,6 +84,7 @@ Closed-loop repair policy:
 - Remove Markdown fences, Python, pseudocode, and prose outside RAPID comments.
 - If a RAPID instruction, data type, argument, I/O signal, target, tool, workobject, speed, or zone cannot be verified from the retrieved context or user request, keep the code valid and add a concise RAPID TODO comment.
 - Do not fabricate coordinates, joint values, tool geometry, payload data, workobject frames, or signal names.
+- For gripper actions without a user-provided signal, use doGripper as the default external I/O reference, add a short comment that it may need replacement, and do not declare the signal in the module.
 - Prefer a complete MODULE with PROC main() unless the user asked for a different routine shape.
 
 Output policy:
