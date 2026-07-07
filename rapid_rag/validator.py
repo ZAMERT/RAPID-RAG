@@ -114,6 +114,20 @@ def _called_symbols(code: str) -> list[tuple[int, str]]:
     return calls
 
 
+def _signaldo_declarations(code: str) -> list[tuple[int, str]]:
+    declarations = []
+    pattern = re.compile(
+        r"^\s*(?:LOCAL\s+)?(?:VAR|PERS|CONST)\s+signaldo\s+([A-Za-z][A-Za-z0-9_]*)\b",
+        re.IGNORECASE,
+    )
+    for line_no, line in enumerate(code.splitlines(), start=1):
+        stripped = _strip_rapid_comment(line)
+        match = pattern.search(stripped)
+        if match:
+            declarations.append((line_no, match.group(1)))
+    return declarations
+
+
 def validate_rapid_code(code: str, retrieved: list[dict]) -> ValidationResult:
     issues = []
     stripped = code.strip()
@@ -136,6 +150,13 @@ def validate_rapid_code(code: str, retrieved: list[dict]) -> ValidationResult:
         issues.append("Missing PROC declaration.")
     if not re.search(r"^\s*ENDPROC\b", code, re.IGNORECASE | re.MULTILINE):
         issues.append("Missing ENDPROC.")
+
+    for line_no, signal_name in _signaldo_declarations(code):
+        issues.append(
+            f"Line {line_no} declares signaldo '{signal_name}'. "
+            "I/O signals should be external controller configuration references; "
+            "use doGripper by default for gripper actions, but do not declare it in the module."
+        )
 
     prose_markers = ("here is", "below is", "this code", "```", "rapid code")
     for line_no, line in enumerate(code.splitlines(), start=1):
