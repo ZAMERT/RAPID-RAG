@@ -358,6 +358,9 @@ doc_version
 
 Run RAPID generation against a local `llama.cpp` server instead of DeepSeek.
 Assumes a sibling checkout of `llama-infer-opt` at `../llama-infer-opt`.
+```bash
+git clone https://github.com/Jayden-Xu/llama-infer-opt
+```
 
 Build `llama-server` and download a model:
 
