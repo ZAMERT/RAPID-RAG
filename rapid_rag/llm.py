@@ -20,6 +20,23 @@ class LLMResult:
     reasoning_effort: str
 
 
+def _strip_code_fences(text: str) -> str:
+    """WP2 local-backend fix: some local models wrap RAPID in Markdown fences
+    despite the prompt. Strip a leading ```lang line and a trailing ``` so the
+    validator does not flag fences / burn repair loops. Applied ONLY to the
+    local (non-DeepSeek) path; cloud output is untouched. Reversible: see
+    llm.py.orig."""
+    import re
+    stripped = text.strip()
+    m = re.match(r"^```[A-Za-z0-9_+-]*\n(.*?)\n```$", stripped, re.S)
+    if m:
+        return m.group(1).strip()
+    # tolerate a leading fence without a closing one
+    stripped = re.sub(r"^```[A-Za-z0-9_+-]*\n", "", stripped)
+    stripped = re.sub(r"\n```$", "", stripped)
+    return stripped.strip()
+
+
 def normalize_deepseek_options(model: str, thinking: str) -> tuple[str, str]:
     """Map deprecated compatibility model names to DeepSeek v4 options."""
     if model == "deepseek-chat":
@@ -66,8 +83,11 @@ class DeepSeekLLM:
 
         response = self.client.chat.completions.create(**create_kwargs)
         message = response.choices[0].message
+        content = message.content or ""
+        if not self.is_deepseek:
+            content = _strip_code_fences(content)
         return LLMResult(
-            content=message.content or "",
+            content=content,
             reasoning_content=getattr(message, "reasoning_content", None),
             model=resolved_model,
             requested_model=model,

@@ -1,0 +1,15 @@
+# Deps for running the pipeline against the LOCAL 4-bit model (in addition to the
+# base RAG deps). Install one-by-one or: pip install -r requirements-local.txt
+#
+# NOTE on torch: the GPU build must match your CUDA. On Blackwell (sm_120, e.g.
+# RTX 50-series) install a cu128 build FIRST, then the rest:
+#   pip install --upgrade torch --index-url https://download.pytorch.org/whl/cu128
+# The versions below are what this integration was validated against.
+openai>=1.40
+python-dotenv>=1.0
+chromadb>=1.5
+sentence-transformers>=5.0
+rank_bm25>=0.2.2
+beautifulsoup4>=4.12
+lxml>=5.0
+gguf>=0.19          # only needed for local/quantize_model.sh (HF -> GGUF conversion)

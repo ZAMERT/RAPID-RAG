@@ -11,3 +11,8 @@ __pycache__/
 **/__pycache__/
 *.pyc
 tests/
+# Local 4-bit model + llama.cpp binaries: distributed out-of-band, never pushed to GitHub
+models/
+bin/
+*.gguf
+*.orig
