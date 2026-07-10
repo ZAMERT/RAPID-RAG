@@ -246,6 +246,53 @@ more influential:
 python3 generate_rapid_hybrid.py "generate code using WaitDI then MoveL" --bm25-weight 1.5
 ```
 
+### Vision-assisted simulation generator
+
+The simulation vision path uses a VLM to identify the requested object and
+target location, then selects predefined simulation `robtarget` names from a
+scene map. It does not calculate robot coordinates from pixels.
+
+Example `scene_map.json`:
+
+```json
+{
+  "objects": {
+    "red ball": {
+      "pick_target": "pRedBallPick"
+    },
+    "blue ball": {
+      "pick_target": "pBlueBallPick"
+    },
+    "red cube": {
+      "pick_target": "pRedCubePick"
+    }
+  },
+  "locations": {
+    "table": {
+      "place_target": "pTablePlace"
+    },
+    "box": {
+      "place_target": "pBoxPlace"
+    }
+  },
+  "home_target": "pHome",
+  "gripper_signal": "doGripper"
+}
+```
+
+Run:
+
+```bash
+python3 generate_rapid_vision.py \
+  --image experiments/vlm/sample_images/scene1.png \
+  --instruction "put the red ball on the table" \
+  --scene-map scene_map.json \
+  --show-vision-trace
+```
+
+The printed vision trace shows the VLM task JSON, selected `pick_target` and
+`place_target`, and the text task passed into the existing hybrid RAG generator.
+
 ### Baseline vector-only generator
 
 ```bash
