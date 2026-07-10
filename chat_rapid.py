@@ -107,15 +107,15 @@ def main():
     os.environ["OPENAI_BASE_URL"] = f"http://{HOST}:{PORT}/v1"
     os.environ.setdefault("OPENAI_API_KEY", "sk-noop")
     from openai import OpenAI
-    from rapid_rag.hybrid_retriever import HybridRetriever
     from rapid_rag.embeddings import DEFAULT_EMBEDDING_MODEL
-    from rapid_rag.loaders import DEFAULT_MANUAL_ROOT, discover_manual_dirs
     from rapid_rag.prompts import rapid_generation_prompt
+    from local.index_retriever import HybridFromIndex
 
     SYSTEM = "You generate ABB RAPID code. Be precise and avoid hallucinating APIs."
-    manuals = discover_manual_dirs(manual_root=DEFAULT_MANUAL_ROOT, languages=["en"])
-    retriever = HybridRetriever(db_dir=DB_DIR, manuals=manuals,
-                                embedding_model=DEFAULT_EMBEDDING_MODEL)
+    # Hybrid retrieval sourced entirely from the prebuilt index (vector + BM25),
+    # so it works from a shipped rapid_chroma_db_segmented with no source HTML.
+    print(f"{DIM}[rag] loading index {DB_DIR} ...{RESET}", flush=True)
+    retriever = HybridFromIndex(db_dir=DB_DIR, embedding_model=DEFAULT_EMBEDDING_MODEL)
     client = OpenAI(base_url=os.environ["OPENAI_BASE_URL"], api_key="sk-noop")
 
     W = 64

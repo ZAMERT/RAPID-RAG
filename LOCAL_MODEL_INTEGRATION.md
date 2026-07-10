@@ -119,16 +119,31 @@ produced our frozen `qwen25coder7b-Q4_K_M.gguf`.
 
 ---
 
-## 5. Swap in the real ABB manuals
+## 5. Use the real ABB manuals — read once, reuse offline
 
-The demo corpus is a stand-in. For real retrieval, place the extracted OmniCore
-manuals under `rapid_docs/ABB.RobotWareDoc.OmniCore-7.10/Documentation/en/{rapid_manual_html,rapid_kernel,rapid_overview}/`
-(HTML), then rebuild the index:
+The docs are **indexed once** into `rapid_chroma_db_segmented/` (vector + keyword);
+each query then retrieves only the relevant chunks — the model never re-reads the
+whole manual. Two ways to get the real index in place:
+
+**A) Drop in a prebuilt index (recommended, no re-embedding).** Unzip a shipped
+`rapid_chroma_db_segmented/` into the repo root. `chat_rapid.py` retrieves from
+the index **alone** — it rebuilds BM25 from the chunk text stored inside the index
+(`local/index_retriever.HybridFromIndex`), so **no source HTML is needed**. The
+index must have been built with the same embedder (bge-m3, 1024-dim).
+```bash
+python3 -c "import zipfile; zipfile.ZipFile('rapid_chroma_db_segmented.zip').extractall('.')"
+python chat_rapid.py
+```
+
+**B) Build from source manuals.** Place the extracted OmniCore HTML under
+`rapid_docs/ABB.RobotWareDoc.OmniCore-7.10/Documentation/en/{rapid_manual_html,rapid_kernel,rapid_overview}/`,
+then index once:
 ```bash
 python build_rapid_index_segmented.py --db-dir rapid_chroma_db_segmented
 ```
-Retrieval/scoring quality figures are only meaningful on the real manuals + a
-wired-in RAPID benchmark.
+
+Either way the index is built once and reused on every offline run. Retrieval/
+quality figures are only meaningful on the real manuals + a wired-in RAPID benchmark.
 
 ---
 
