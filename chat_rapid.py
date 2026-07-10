@@ -113,77 +113,112 @@ def main():
     os.environ.setdefault("OPENAI_API_KEY", "sk-noop")
     from openai import OpenAI
     from rapid_rag.embeddings import DEFAULT_EMBEDDING_MODEL
-    from rapid_rag.prompts import rapid_generation_prompt
     from local.index_retriever import HybridFromIndex
 
-    SYSTEM = "You generate ABB RAPID code. Be precise and avoid hallucinating APIs."
-    # Hybrid retrieval sourced entirely from the prebuilt index (vector + BM25),
-    # so it works from a shipped rapid_chroma_db_segmented with no source HTML.
+    SYSTEM = (
+        "You are a friendly, knowledgeable assistant specialised in ABB RAPID "
+        "robot programming. Have a natural conversation: answer questions, explain "
+        "concepts, and chat normally. When the user asks for robot code, write "
+        "correct ABB RAPID — normally a complete MODULE with PROC main() unless "
+        "they ask for something else. Reply in the same language the user writes "
+        "in. Use the provided reference context when it is relevant; if a detail "
+        "isn't supported by it, say so or leave a RAPID TODO comment instead of "
+        "inventing syntax.")
     print(f"{DIM}[rag] loading index {DB_DIR} ...{RESET}", flush=True)
     retriever = HybridFromIndex(db_dir=DB_DIR, embedding_model=DEFAULT_EMBEDDING_MODEL)
     client = OpenAI(base_url=os.environ["OPENAI_BASE_URL"], api_key="sk-noop")
 
+    QUIT = {":q", ":quit", ":exit", "quit", "exit", ":bye", "退出", "退出。"}
     W = 64
     print()
     print(f"{CYAN}{BOLD}╭{'─'*W}╮{RESET}")
     print(f"{CYAN}{BOLD}│{' Offline RAPID assistant  ·  '+os.path.basename(model):<{W}}│{RESET}")
-    print(f"{CYAN}{BOLD}│{'  type a task · :sources evidence · :quit exit':<{W}}│{RESET}")
+    print(f"{CYAN}{BOLD}│{'  chat normally or ask for RAPID code':<{W}}│{RESET}")
+    print(f"{CYAN}{BOLD}│{'  :quit exit · :reset clear · :sources evidence · :help':<{W}}│{RESET}")
     print(f"{CYAN}{BOLD}╰{'─'*W}╯{RESET}\n")
 
+    history = []          # [{role, content}, ...] running conversation
+    last_retrieved = []
     show_sources = False
+    MAX_TURNS = 6         # keep recent history so it fits the context window
+
+    def retrieve_ctx(msg):
+        try:
+            hits = retriever.retrieve(msg, top_k=6, candidate_k=18,
+                                      language="en", fallback_language="en")
+        except Exception:
+            return "", []
+        blocks = []
+        for h in hits[:6]:
+            m = h.get("metadata") or {}
+            blocks.append(f"[{m.get('title')} · {m.get('section')}]\n"
+                          f"{(h.get('document') or '')[:600]}")
+        return "\n\n".join(blocks), hits
+
     while True:
-        # Print the coloured label ourselves, then read with an EMPTY input()
-        # prompt: raw ANSI codes inside input()'s prompt make readline miscount
-        # the cursor position and break backspace/deletion.
         sys.stdout.write(f"{GREEN}{BOLD}You ›{RESET} ")
         sys.stdout.flush()
         try:
-            task = input().strip()
+            msg = input().strip()
         except (EOFError, KeyboardInterrupt):
-            print(); break
-        if not task:
-            continue
-        if task in (":q", ":quit", ":exit"):
+            print()
             break
-        if task == ":sources":
+        if not msg:
+            continue
+        low = msg.lower()
+        if low in QUIT:
+            break
+        if low in (":reset", ":clear"):
+            history.clear()
+            print(f"{DIM}[conversation cleared]{RESET}\n")
+            continue
+        if low == ":sources":
             show_sources = not show_sources
             print(f"{DIM}[evidence display: {'on' if show_sources else 'off'}]{RESET}\n")
             continue
+        if low in (":help", "?"):
+            print(f"{DIM}Just talk to me. Ask for RAPID code and I'll write it. "
+                  f"Commands: :quit  :reset  :sources  :help{RESET}\n")
+            continue
 
-        retrieved = retriever.retrieve(task, top_k=8, candidate_k=18,
-                                       language="en", fallback_language="en")
-        prompt = rapid_generation_prompt(task, retrieved)
+        ctx, last_retrieved = retrieve_ctx(msg)
+        call = [{"role": "system", "content": SYSTEM}]
+        if ctx:
+            call.append({"role": "system",
+                         "content": f"Reference context (ABB RAPID manuals):\n{ctx}"})
+        call += history[-2 * MAX_TURNS:]
+        call.append({"role": "user", "content": msg})
 
-        print(f"\n{CYAN}{BOLD}🤖 RAPID-AI ›{RESET}")
+        print(f"\n{CYAN}{BOLD}🤖 ›{RESET} ", end="", flush=True)
+        reply = ""
+        sys.stdout.write(YELLOW)
         try:
             stream = client.chat.completions.create(
-                model="rapid-local", temperature=0, stream=True,
-                messages=[{"role": "system", "content": SYSTEM},
-                          {"role": "user", "content": prompt}])
-            # line-buffered: print code lines live, silently drop ``` fence lines
-            buf = ""
+                model="rapid-local", temperature=0.3, stream=True, messages=call)
             for chunk in stream:
                 d = chunk.choices[0].delta.content if chunk.choices else None
-                if not d:
-                    continue
-                buf += d
-                while "\n" in buf:
-                    line, buf = buf.split("\n", 1)
-                    if line.strip().startswith("```"):
-                        continue
-                    print(f"{YELLOW}{line}{RESET}", flush=True)
-            if buf and not buf.strip().startswith("```"):
-                print(f"{YELLOW}{buf}{RESET}", flush=True)
+                if d:
+                    reply += d
+                    sys.stdout.write(d)
+                    sys.stdout.flush()
+        except KeyboardInterrupt:
+            sys.stdout.write(f"{RESET}\n{DIM}[reply interrupted]{RESET}")
         except Exception as e:
-            print(f"{DIM}[error] {e}{RESET}")
+            sys.stdout.write(f"{RESET}\n{DIM}[error] {e}{RESET}")
+        finally:
+            sys.stdout.write(RESET)
+        print("\n")
 
-        if show_sources:
-            print(f"\n{GREY}evidence:")
-            for i, it in enumerate(retrieved[:6], 1):
+        if reply.strip():
+            history.append({"role": "user", "content": msg})
+            history.append({"role": "assistant", "content": reply})
+
+        if show_sources and last_retrieved:
+            print(f"{GREY}evidence:")
+            for i, it in enumerate(last_retrieved[:6], 1):
                 m = it.get("metadata") or {}
                 print(f"  {i}. {m.get('title')} | {m.get('section')} | {m.get('file')}")
-            print(RESET, end="")
-        print()
+            print(RESET)
 
     stop()
     print(f"{DIM}[bye] server stopped.{RESET}")

@@ -13,9 +13,12 @@ python chat_rapid.py                            # <- just chat: type a task, get
 ```
 
 **`chat_rapid.py`** is the simplest entry point: one file, zero config. It finds
-`models/*.gguf`, builds the demo index on first run, starts/stops the local
-server quietly, and gives you a clean `RAPID>` prompt that prints ready-to-use
-code. Commands inside: `:sources` (show evidence), `:quit`.
+`models/*.gguf`, builds/loads the index, starts/stops the local server quietly,
+and opens a **conversational** chat — talk normally, ask for RAPID and it writes
+it, replies in your language, keeps multi-turn history, streams live, grounds on
+your indexed docs. Commands: `:quit` (also `quit`/`exit`/`退出`), `:reset` (clear
+history), `:sources` (show retrieved evidence), `:help`. Ctrl-C stops a reply,
+Ctrl-D exits.
 
 ---
 
