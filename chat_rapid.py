@@ -21,6 +21,11 @@ import sys
 import time
 import urllib.request
 
+try:
+    import readline  # enables proper line editing (backspace, arrows, history)
+except Exception:
+    readline = None
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 sys.path.insert(0, HERE)
@@ -127,8 +132,13 @@ def main():
 
     show_sources = False
     while True:
+        # Print the coloured label ourselves, then read with an EMPTY input()
+        # prompt: raw ANSI codes inside input()'s prompt make readline miscount
+        # the cursor position and break backspace/deletion.
+        sys.stdout.write(f"{GREEN}{BOLD}You ›{RESET} ")
+        sys.stdout.flush()
         try:
-            task = input(f"{GREEN}{BOLD}You ›{RESET} ").strip()
+            task = input().strip()
         except (EOFError, KeyboardInterrupt):
             print(); break
         if not task:
