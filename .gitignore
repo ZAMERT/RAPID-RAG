@@ -16,3 +16,4 @@ models/
 bin/
 *.gguf
 *.orig
+.chat_server.log

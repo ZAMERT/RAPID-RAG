@@ -8,8 +8,14 @@ quantize and drop in a different base model, and how to run the whole loop from
 TL;DR — from a clean checkout with the `.gguf` placed in `models/`:
 ```bash
 pip install -r requirements-local.txt          # + a CUDA-matched torch (see that file)
-bash local/run_local.sh                         # builds demo index, starts server, opens REPL
+python chat_rapid.py                            # <- just chat: type a task, get RAPID code (offline)
+# or: bash local/run_local.sh                   # equivalent; run_rapid_llama REPL with server logs
 ```
+
+**`chat_rapid.py`** is the simplest entry point: one file, zero config. It finds
+`models/*.gguf`, builds the demo index on first run, starts/stops the local
+server quietly, and gives you a clean `RAPID>` prompt that prints ready-to-use
+code. Commands inside: `:sources` (show evidence), `:quit`.
 
 ---
 
@@ -167,6 +173,7 @@ Local 4-bit vs DeepSeek cloud on 6 RAPID tasks (~1.6k-token RAG prompts, greedy)
 - `rapid_rag/llm.py` — env-based endpoint (already present) + local-only
   fence-strip (the code change).
 - `run_rapid_llama.py` — local server lifecycle + RAG REPL (already present).
+- `chat_rapid.py` — one-file zero-config offline chat: type a task, get RAPID.
 - `local/run_local.sh` — one-command self-contained run.
 - `local/quantize_model.sh` — quantize any HF model → GGUF (our recipe).
 - `local/build_demo_corpus.py` — demo RAPID corpus so the loop runs without the
