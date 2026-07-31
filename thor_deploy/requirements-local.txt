@@ -1,0 +1,9 @@
+# Torch-free deps for the local RAPID assistant. Retrieval embeddings are computed
+# by llama.cpp (bge-m3 GGUF), so NO torch / sentence-transformers needed.
+#   pip install -r requirements-local.txt
+openai>=1.40
+chromadb>=1.5
+rank_bm25>=0.2.2
+requests>=2.31
+beautifulsoup4>=4.12    # only used if rebuilding the index from source HTML
+lxml>=5.0               # only used if rebuilding the index from source HTML

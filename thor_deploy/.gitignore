@@ -1,0 +1,14 @@
+# Distributed out-of-band / regenerated locally — never commit from this folder.
+models/
+*.gguf
+rapid_chroma_db_segmented/
+rapid_docs/
+bin/
+__pycache__/
+**/__pycache__/
+*.log
+.chat_server.log
+.embed_server.log
+# transient last-run bench output (named snapshots like bench_14b_devgpu.* are kept)
+bench_results.csv
+bench_results.md
