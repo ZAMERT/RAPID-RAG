@@ -114,6 +114,60 @@ def _called_symbols(code: str) -> list[tuple[int, str]]:
     return calls
 
 
+def _routine_var_declaration_issues(code: str) -> list[str]:
+    """Ensure routine-local VAR declarations precede executable statements.
+
+    RAPID procedure grammar places the data-declaration list before the
+    statement list.  This deliberately checks only declarations inside a
+    routine: module-level program data has different scope and placement
+    rules.
+    """
+    issues = []
+    routine_name = None
+    seen_statement = False
+
+    for line_no, line in enumerate(code.splitlines(), start=1):
+        statement = _strip_rapid_comment(line).strip()
+        if not statement:
+            continue
+
+        routine_start = re.match(r"^(?:LOCAL\s+)?(?:PROC|FUNC|TRAP)\s+(\w+)\b", statement, re.IGNORECASE)
+        if routine_start:
+            routine_name = routine_start.group(1)
+            seen_statement = False
+            continue
+
+        if routine_name and re.match(r"^END(?:PROC|FUNC|TRAP)\b", statement, re.IGNORECASE):
+            routine_name = None
+            seen_statement = False
+            continue
+
+        if not routine_name:
+            continue
+
+        # A routine's data declaration list may contain VAR, PERS, and CONST
+        # declarations plus comments. An initializer (:= constant expression)
+        # on a VAR declaration is legal RAPID.
+        declaration = re.match(
+            r"^(?:LOCAL\s+)?(VAR|PERS|CONST)\s+\w+\s+\w+",
+            statement,
+            re.IGNORECASE,
+        )
+        if declaration:
+            if seen_statement:
+                declaration_kind = declaration.group(1).upper()
+                issues.append(
+                    f"Line {line_no} declares {declaration_kind} '{statement}' after executable "
+                    f"code in routine '{routine_name}'; declare routine-local data at the start "
+                    "of the routine before its first executable statement."
+                )
+            continue
+
+        seen_statement = True
+
+    return issues
+
+
 def validate_rapid_code(code: str, retrieved: list[dict]) -> ValidationResult:
     issues = []
     stripped = code.strip()
@@ -136,6 +190,8 @@ def validate_rapid_code(code: str, retrieved: list[dict]) -> ValidationResult:
         issues.append("Missing PROC declaration.")
     if not re.search(r"^\s*ENDPROC\b", code, re.IGNORECASE | re.MULTILINE):
         issues.append("Missing ENDPROC.")
+
+    issues.extend(_routine_var_declaration_issues(code))
 
     prose_markers = ("here is", "below is", "this code", "```", "rapid code")
     for line_no, line in enumerate(code.splitlines(), start=1):

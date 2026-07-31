@@ -45,6 +45,8 @@ Built-in and common system data policy:
 Syntax policy:
 - Before producing the final code, internally check every RAPID instruction call against the retrieved Syntax, Arguments, Usage, and examples.
 - Verify instruction argument order, required arguments, data types, separators, module/procedure structure, and END statements.
+- In every PROC, FUNC, or TRAP, place all routine-local data declarations (including VAR) immediately after the routine header and before the first executable statement. Never introduce a VAR declaration partway through executable code.
+- RAPID permits a VAR declaration to include an initializer, for example `VAR num counter := 0;`. Use that form when an initial constant value is required; it is not necessary to split it into a declaration and a later assignment.
 - Prefer the simplest valid RAPID structure that satisfies the requirement.
 
 Module policy:
@@ -80,6 +82,7 @@ Repair the previous code so it satisfies the user's requirement and the validato
 Closed-loop repair policy:
 - Use the retrieved RAPID manual context as the source of truth for instruction names, functions, data types, argument order, and required arguments.
 - Check MODULE/ENDMODULE, PROC/ENDPROC, END statements, separators, required arguments, and data declarations.
+- Move every routine-local VAR declaration to the routine declaration section, before its first executable statement. Keep legal declaration initializers such as `VAR num counter := 0;`; do not replace them merely because they initialize a variable.
 - Remove Markdown fences, Python, pseudocode, and prose outside RAPID comments.
 - If a RAPID instruction, data type, argument, I/O signal, target, tool, workobject, speed, or zone cannot be verified from the retrieved context or user request, keep the code valid and add a concise RAPID TODO comment.
 - Do not fabricate coordinates, joint values, tool geometry, payload data, workobject frames, or signal names.
