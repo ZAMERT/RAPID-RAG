@@ -1,0 +1,9 @@
+task,prompt_tokens,completion_tokens,ttft_s,decode_tok_s,total_s,structure_ok,issues,marker_pos,marker_neg,score,error
+pick_place,3609,384,1.717,67.8,7.38,False,2,13,0,40,
+approach_grasp,4025,319,1.276,66.4,6.08,True,0,10,0,100,
+movej_movel,3990,384,1.39,63.5,7.44,False,3,1,0,5,
+io_pulse,3144,107,1.068,61.1,2.82,True,0,7,0,95,
+init_home,3630,164,1.298,60.1,4.03,False,1,7,0,35,
+above_pick_down,4514,314,1.693,56.3,7.27,True,0,13,0,100,
+palletize,3050,384,1.044,61.6,7.27,False,2,8,3,10,
+home_init_tool,3706,384,1.409,53.9,8.53,False,3,14,0,40,
